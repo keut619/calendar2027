@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ເຄື່ອງມືສ້າງປະຕິທິນລາວ (A3 Portrait Lao Calendar Generator)</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@300;400;500;600;700;800&family=Phetsarath:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+tailwind.config = { theme: { extend: { fontFamily: {
+  lao: ['"Noto Sans Lao"', 'Phetsarath', 'sans-serif'],
+  phetsarath: ['Phetsarath', '"Noto Sans Lao"', 'serif'] } } } }
+</script>
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { font-family: 'Noto Sans Lao', 'Phetsarath', sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+.calendar-page { width: 297mm; min-height: 420mm; background: #fff; margin: 0 auto; box-shadow: 0 10px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1); padding: 8mm; box-sizing: border-box; position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+.no-border-header { border: none !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
+.img-hover-container { position: relative; overflow: hidden; }
+.img-hover-overlay { position: absolute; inset: 0; background: rgba(15,23,42,.65); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; gap: .5rem; opacity: 0; transition: opacity .2s ease-in-out; z-index: 20; }
+.img-hover-container:hover .img-hover-overlay { opacity: 1; }
+.col-weekend { color: #dc2626 !important; font-weight: 700 !important; }
+@media print {
+  @page { size: A3 portrait; margin: 0; }
+  :root { padding: 0; }
+  body { background: #fff !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .calendar-page { width: 100% !important; height: 100vh !important; min-height: 100vh !important; box-shadow: none !important; margin: 0 !important; padding: 6mm !important; page-break-after: avoid; page-break-inside: avoid; }
+  .img-hover-overlay { display: none !important; }
+}
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-lao">
+<div class="flex flex-col lg:flex-row min-h-screen">
+
+  <aside class="no-print w-full lg:w-80 bg-white border-r border-slate-200 p-6 flex flex-col gap-6 shadow-sm z-20 shrink-0">
+    <div class="border-b border-slate-100 pb-4">
+      <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2"><span class="text-2xl">📅</span> ເຄື່ອງມືສ້າງປະຕິທິນລາວ</h1>
+      <p class="text-xs text-slate-500 mt-1">ອອກແບບ ແລະ ພິມປະຕິທິນ A3 Portrait</p>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ປີ ຄ.ສ. (AD Year)</label>
+        <input type="number" id="inputAdYear" value="2027" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" onchange="updateYear(this.value)">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ປີ ພ.ສ. (BE Year - ອັດໂນມັດ AD + 543)</label>
+        <input type="number" id="inputBeYear" value="2570" disabled class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg text-sm font-semibold text-slate-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ຊື່ຫົວຂໍ້ປະຕິທິນ ( Header Title )</label>
+        <textarea id="inputHeaderTitle" rows="2" placeholder="ຊື່ຫົວຂໍ້ປະຕິທິນ (ສາມາດໃສ່ໄດ້ຕາມຕ້ອງການ)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-slate-400 placeholder:italic" oninput="updateHeaderTitle(this.value)"></textarea>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">🎨 ໂທນສີເຂັ້ມ (Dark Themes)</label>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button onclick="setTheme('navy')" class="h-8 rounded-md bg-slate-900 border-2 border-slate-300 hover:scale-105 transition-transform" title="Dark Slate Navy"></button>
+            <button onclick="setTheme('blue')" class="h-8 rounded-md bg-blue-800 border-2 border-slate-300 hover:scale-105 transition-transform" title="Royal Blue"></button>
+            <button onclick="setTheme('emerald')" class="h-8 rounded-md bg-emerald-800 border-2 border-slate-300 hover:scale-105 transition-transform" title="Emerald Green"></button>
+            <button onclick="setTheme('red')" class="h-8 rounded-md bg-red-700 border-2 border-slate-300 hover:scale-105 transition-transform" title="Crimson Red"></button>
+            <button onclick="setTheme('orange')" class="h-8 rounded-md bg-orange-600 border-2 border-slate-300 hover:scale-105 transition-transform" title="Deep Orange"></button>
+            <button onclick="setTheme('purple')" class="h-8 rounded-md bg-purple-900 border-2 border-slate-300 hover:scale-105 transition-transform" title="Amethyst Purple"></button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">🌸 ໂທນສີຈາງ / ພາດສະເທວ (Soft / Light Themes)</label>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button onclick="setTheme('light-blue')" class="h-8 rounded-md bg-sky-200 border-2 border-sky-400 hover:scale-105 transition-transform" title="ຟ້າອ່ອນ"></button>
+            <button onclick="setTheme('light-green')" class="h-8 rounded-md bg-emerald-200 border-2 border-emerald-400 hover:scale-105 transition-transform" title="ຂຽວອ່ອນ"></button>
+            <button onclick="setTheme('light-pink')" class="h-8 rounded-md bg-rose-200 border-2 border-rose-400 hover:scale-105 transition-transform" title="ຊົມພູອ່ອນ"></button>
+            <button onclick="setTheme('light-orange')" class="h-8 rounded-md bg-amber-200 border-2 border-amber-400 hover:scale-105 transition-transform" title="ສົ້ມອ່ອນ"></button>
+            <button onclick="setTheme('light-purple')" class="h-8 rounded-md bg-purple-200 border-2 border-purple-400 hover:scale-105 transition-transform" title="ມ່ວງອ່ອນ"></button>
+            <button onclick="setTheme('light-teal')" class="h-8 rounded-md bg-teal-200 border-2 border-teal-400 hover:scale-105 transition-transform" title="ຟ້າທະເລອ່ອນ"></button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ຮູບແບບການສະແດງຮູບ (Image Fit)</label>
+        <select id="imageFitSelect" onchange="changeImageFit(this.value)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <option value="cover">ເຕັມກອບ (Cover / Crop)</option>
+          <option value="contain">ພໍດີກອບ (Contain / Fit)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pt-4 border-t border-slate-100 mt-auto space-y-2">
+      <button id="downloadPdfBtn" onclick="exportToA3PDF()" class="w-full bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white font-semibold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+        <span>📥 ດາວໂຫຼດ PDF (A3 Direct)</span>
+      </button>
+      <button onclick="printBrowser()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl shadow transition-all flex items-center justify-center gap-2 text-xs">
+        <span>🖨️ ພິມຜ່ານບຣາວເຊີ (Browser Print)</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="flex-1 p-2 lg:p-6 overflow-x-auto flex justify-center items-start">
+    <div id="calendarCanvas" class="calendar-page font-lao select-none">
+
+      <header class="mb-3">
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-3">
+            <div class="no-border-header img-hover-container h-28 w-full flex items-center justify-center relative rounded-xl overflow-hidden">
+              <div id="leftBannerBox" class="w-full h-full flex items-center justify-center"></div>
+              <div class="img-hover-overlay rounded-xl">
+                <button onclick="triggerHeaderUpload('leftBannerBox')" class="bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold py-1.5 px-3 rounded-md shadow">📷 ປ່ຽນຮູບ</button>
+                <button onclick="resetHeaderImage('left')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 px-3 rounded-md shadow">🗑️ ລົບ</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-6 flex flex-col items-center justify-center text-center px-2">
+            <h1 id="displayHeaderTitle" class="text-2xl font-bold text-slate-800 tracking-wide mb-1 leading-tight">ຊື່ຫົວຂໍ້ປະຕິທິນ (ສາມາດໃສ່ໄດ້ຕາມຕ້ອງການ)</h1>
+            <div id="badgeContainer" class="inline-flex items-center gap-2 bg-slate-800 text-white px-5 py-1.5 rounded-full text-base font-extrabold shadow-sm transition-all duration-300">
+              <span id="displayAdYearText">ປີ ຄ.ສ. 2027</span>
+              <span id="badgeDivider" class="text-amber-400">/</span>
+              <span id="displayBeYearText">ພ.ສ. 2570</span>
+            </div>
+          </div>
+
+          <div class="col-span-3">
+            <div class="no-border-header img-hover-container h-28 w-full flex items-center justify-center relative rounded-xl overflow-hidden">
+              <div id="rightBannerBox" class="w-full h-full flex items-center justify-center"></div>
+              <div class="img-hover-overlay rounded-xl">
+                <button onclick="triggerHeaderUpload('rightBannerBox')" class="bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold py-1.5 px-3 rounded-md shadow">📷 ປ່ຽນຮູບ</button>
+                <button onclick="resetHeaderImage('right')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 px-3 rounded-md shadow">🗑️ ລົບ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="monthsContainer" class="grid grid-cols-3 gap-2 flex-1 content-start"></div>
+
+      <footer class="mt-2 text-center text-[10px] text-slate-400 border-t border-slate-200 pt-1">
+        ປະຕິທິນລາວ ປີ ຄ.ສ. <span id="footerAdYear">2027</span> / ພ.ສ. <span id="footerBeYear">2570</span> — ສ້າງດ້ວຍ Lao Calendar Generator
+      </footer>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="globalImageUploader" accept="image/*" class="hidden" onchange="handleGlobalImageUpload(event)">
+
+<script>
+let currentAdYear = 2027;
+let activeUploadTarget = null;
+let globalImageFit = 'cover';
+let currentTheme = 'navy';
+
+const lotus = `<g transform="translate(145, 55) scale(0.6)">
+  <circle cx="20" cy="20" r="8" fill="#facc15"/>
+  <path d="M20 0 C25 10 25 10 20 20 C15 10 15 10 20 0 Z" fill="#fff"/>
+  <path d="M40 20 C30 25 30 25 20 20 C30 15 30 15 40 20 Z" fill="#fff"/>
+  <path d="M20 40 C15 30 15 30 20 20 C25 30 25 30 20 40 Z" fill="#fff"/>
+  <path d="M0 20 C10 15 10 15 20 20 C10 25 10 25 0 20 Z" fill="#fff"/></g>`;
+
+function leftBannerSvg(year) {
+  return `<svg class="w-full h-full" viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bgGradLeft" x1="0" y1="0" x2="200" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#1e3a8a"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
+  <rect width="200" height="100" rx="12" fill="url(#bgGradLeft)"/>
+  <path d="M0 80 L30 45 L60 80 L110 30 L160 80 L200 50 L200 100 L0 100 Z" fill="rgba(255,255,255,0.15)"/>
+  <path d="M40 90 L80 50 L120 90 L170 40 L200 90 L200 100 L0 100 Z" fill="rgba(255,255,255,0.25)"/>
+  <rect x="75" y="15" width="50" height="45" rx="6" fill="#fff"/>
+  <rect x="75" y="15" width="50" height="12" rx="2" fill="#dc2626"/>
+  <circle cx="85" cy="21" r="2" fill="#fff"/><circle cx="115" cy="21" r="2" fill="#fff"/>
+  <text x="100" y="48" font-size="16" font-weight="bold" fill="#1e3a8a" text-anchor="middle">${year}</text>
+  ${lotus}</svg>`;
+}
+function rightBannerSvg() {
+  return `<svg class="w-full h-full" viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bgGradRight" x1="0" y1="0" x2="200" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#1e3a8a"/><stop offset="1" stop-color="#1e40af"/></linearGradient></defs>
+  <rect width="200" height="100" rx="12" fill="url(#bgGradRight)"/>
+  <path d="M100 10 L104 25 L112 28 L106 38 L125 45 L125 85 L75 85 L75 45 L94 38 L88 28 L96 25 Z" fill="#fbbf24"/>
+  <path d="M100 5 L102 12 L98 12 Z" fill="#f59e0b"/>
+  <rect x="65" y="85" width="70" height="10" fill="#d97706" rx="2"/>
+  <g transform="translate(25, 20)">
+    <rect x="0" y="0" width="45" height="8" fill="#ce1126"/><rect x="0" y="8" width="45" height="14" fill="#002868"/>
+    <rect x="0" y="22" width="45" height="8" fill="#ce1126"/><circle cx="22.5" cy="15" r="5" fill="#fff"/>
+    <line x1="0" y1="0" x2="0" y2="55" stroke="#94a3b8" stroke-width="2.5"/>
+  </g>${lotus}</svg>`;
+}
+
+const themeMap = {
+  'navy':   { badge: 'bg-slate-900 text-white', badgeDivider: 'text-amber-400', monthHeader: 'bg-slate-800 text-white border-b border-slate-700', monthNum: 'text-amber-400', monthTitle: 'text-white' },
+  'blue':   { badge: 'bg-blue-900 text-white', badgeDivider: 'text-amber-400', monthHeader: 'bg-blue-900 text-white border-b border-blue-950', monthNum: 'text-amber-300', monthTitle: 'text-white' },
+  'emerald':{ badge: 'bg-emerald-900 text-white', badgeDivider: 'text-amber-300', monthHeader: 'bg-emerald-900 text-white border-b border-emerald-950', monthNum: 'text-amber-300', monthTitle: 'text-white' },
+  'red':    { badge: 'bg-red-900 text-white', badgeDivider: 'text-amber-300', monthHeader: 'bg-red-900 text-white border-b border-red-950', monthNum: 'text-amber-300', monthTitle: 'text-white' },
+  'orange': { badge: 'bg-orange-800 text-white', badgeDivider: 'text-amber-300', monthHeader: 'bg-orange-800 text-white border-b border-orange-900', monthNum: 'text-yellow-300', monthTitle: 'text-white' },
+  'purple': { badge: 'bg-purple-950 text-white', badgeDivider: 'text-amber-300', monthHeader: 'bg-purple-950 text-white border-b border-purple-900', monthNum: 'text-amber-300', monthTitle: 'text-white' },
+  'light-blue':   { badge: 'bg-sky-100 text-sky-950 border border-sky-300', badgeDivider: 'text-sky-600', monthHeader: 'bg-sky-100 text-sky-950 border-b border-sky-200', monthNum: 'text-sky-700 font-extrabold', monthTitle: 'text-sky-950 font-bold' },
+  'light-green':  { badge: 'bg-emerald-100 text-emerald-950 border border-emerald-300', badgeDivider: 'text-emerald-600', monthHeader: 'bg-emerald-100 text-emerald-950 border-b border-emerald-200', monthNum: 'text-emerald-700 font-extrabold', monthTitle: 'text-emerald-950 font-bold' },
+  'light-pink':   { badge: 'bg-rose-100 text-rose-950 border border-rose-300', badgeDivider: 'text-rose-600', monthHeader: 'bg-rose-100 text-rose-950 border-b border-rose-200', monthNum: 'text-rose-700 font-extrabold', monthTitle: 'text-rose-950 font-bold' },
+  'light-orange': { badge: 'bg-amber-100 text-amber-950 border border-amber-300', badgeDivider: 'text-amber-600', monthHeader: 'bg-amber-100 text-amber-950 border-b border-amber-200', monthNum: 'text-amber-700 font-extrabold', monthTitle: 'text-amber-950 font-bold' },
+  'light-purple': { badge: 'bg-purple-100 text-purple-950 border border-purple-300', badgeDivider: 'text-purple-600', monthHeader: 'bg-purple-100 text-purple-950 border-b border-purple-200', monthNum: 'text-purple-700 font-extrabold', monthTitle: 'text-purple-950 font-bold' },
+  'light-teal':   { badge: 'bg-teal-100 text-teal-950 border border-teal-300', badgeDivider: 'text-teal-600', monthHeader: 'bg-teal-100 text-teal-950 border-b border-teal-200', monthNum: 'text-teal-700 font-extrabold', monthTitle: 'text-teal-950 font-bold' }
+};
+
+const laoMonths = ["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"];
+const laoWeekdays = [
+  { short: 'ຈ', isRed: false }, { short: 'ຄ', isRed: false }, { short: 'ພ', isRed: false },
+  { short: 'ພຫ', isRed: false }, { short: 'ສ', isRed: false },
+  { short: 'ເສົາ', isRed: true }, { short: 'ທ', isRed: true }
+];
+
+const headerImages = { left: null, right: null };
+const monthImages = {};
+
+const keyDatesData2027 = {
+  0: { col1: [{day:"01",title:"ວັນປີໃໝ່ສາກົນ"},{day:"20",title:"ວັນສ້າງຕັ້ງກອງທັບປະຊາຊົນລາວ"}],
+       col2: [{day:"01",title:"ວັນສິນ (ຮ 8/1)"},{day:"07",title:"ວັນສິນ (ຮ 14/1)"},{day:"15",title:"ວັນສິນ (ຂ 8/2)"},{day:"22",title:"ວັນສິນ (ຂ 15/2)"},{day:"30",title:"ວັນສິນ (ຮ 8/2)"}] },
+  1: { col1: [{day:"08",title:"ວັນແມ່ຍິງອິນເຕີເນັດ"}],
+       col2: [{day:"06",title:"ວັນສິນ (ຮ 15/2)"},{day:"13",title:"ວັນສິນ (ຂ 8/3)"},{day:"21",title:"ວັນມາຄະບູຊາ / ວັນສິນ (ຂ 15/3)"}] },
+  2: { col1: [{day:"08",title:"ວັນແມ່ຍິງສາກົນ"},{day:"22",title:"ວັນສ້າງຕັ້ງພັກປະຊາຊົນປະຕິວັດລາວ"}],
+       col2: [{day:"08",title:"ວັນສິນ (ຮ 14/3)"},{day:"15",title:"ວັນສິນ (ຂ 8/4)"},{day:"22",title:"ວັນສິນ (ຂ 15/4)"},{day:"30",title:"ວັນສິນ (ຮ 8/4)"}] },
+  3: { col1: [{day:"14-16",title:"ວັນບຸນປີໃໝ່ລາວ"}],
+       col2: [{day:"06",title:"ວັນສິນ (ຮ 15/4)"},{day:"13",title:"ວັນສິນ (ຂ 8/5)"},{day:"20",title:"ວັນວິສາຂະບູຊາ / ວັນສິນ (ຂ 15/5)"},{day:"28",title:"ວັນສິນ (ຮ 8/5)"}] },
+  4: { col1: [{day:"01",title:"ວັນແຮງງານສາກົນ"},{day:"09",title:"ວັນຈັດຕັ້ງກອງພັນທີ 2"},{day:"25",title:"ວັນສ້າງຕັ້ງສະຫະພັນແມ່ຍິງລາວ"}],
+       col2: [{day:"05",title:"ວັນສິນ (ຮ 14/5)"},{day:"13",title:"ວັນສິນ (ຂ 8/6)"},{day:"20",title:"ວັນສິນ (ຂ 15/6)"},{day:"28",title:"ວັນສິນ (ຮ 8/6)"}] },
+  5: { col1: [{day:"01",title:"ວັນເດັກນ້ອຍສາກົນ & ວັນປູກຕົ້ນໄມ້ແຫ່ງຊາດ"}],
+       col2: [{day:"04",title:"ວັນສິນ (ຮ 15/6)"},{day:"11",title:"ວັນສິນ (ຂ 8/7)"},{day:"18",title:"ວັນເຂົ້າພັນສາ / ວັນສິນ (ຂ 15/7)"},{day:"26",title:"ວັນສິນ (ຮ 8/7)"}] },
+  6: { col1: [{day:"20",title:"ວັນສ້າງຕັ້ງສະຫະພັນແມ່ຍິງລາວ"}],
+       col2: [{day:"03",title:"ວັນສິນ (ຮ 14/7)"},{day:"11",title:"ວັນສິນ (ຂ 8/8)"},{day:"18",title:"ວັນສິນ (ຂ 15/8)"},{day:"26",title:"ວັນສິນ (ຮ 8/8)"}] },
+  7: { col1: [{day:"13",title:"ວັນສື່ມວນຊົນ ແລະ ພິມຈຳໜ່າຍ"},{day:"23",title:"ວັນຢຶດອຳນາດ"}],
+       col2: [{day:"02",title:"ວັນສິນ (ຮ 15/8)"},{day:"09",title:"ວັນສິນ (ຂ 8/9)"},{day:"17",title:"ວັນຫໍ່ເຂົ້າປະດັບດິນ / ວັນສິນ (ຂ 15/9)"},{day:"25",title:"ວັນສິນ (ຮ 8/9)"}] },
+  8: { col1: [{day:"20",title:"ວັນສ້າງຕັ້ງສະພາບໍລິຫານ"}],
+       col2: [{day:"01",title:"ວັນຫໍ່ເຂົ້າສາກ / ວັນສິນ (ຮ 15/9)"},{day:"08",title:"ວັນສິນ (ຂ 8/10)"},{day:"15",title:"ວັນສິນ (ຂ 15/10)"},{day:"24",title:"ວັນສິນ (ຮ 8/10)"}] },
+  9: { col1: [{day:"07",title:"ວັນຄູແຫ່ງຊາດ"},{day:"15",title:"ວັນອອກພັນສາ (ບຸນໄຫຼເຮືອໄຟ)"}],
+       col2: [{day:"01",title:"ວັນສິນ (ຮ 15/10)"},{day:"08",title:"ວັນສິນ (ຂ 8/11)"},{day:"15",title:"ວັນອອກພັນສາ / ວັນສິນ (ຂ 15/11)"},{day:"23",title:"ວັນສິນ (ຮ 8/11)"},{day:"30",title:"ວັນສິນ (ຮ 15/11)"}] },
+  10:{ col1: [{day:"13",title:"ວັນບຸນທາດຫຼວງ"}],
+       col2: [{day:"06",title:"ວັນສິນ (ຂ 8/12)"},{day:"13",title:"ວັນບຸນທາດຫຼວງ / ວັນສິນ (ຂ 15/12)"},{day:"22",title:"ວັນສິນ (ຮ 8/12)"},{day:"29",title:"ວັນສິນ (ຮ 15/12)"}] },
+  11:{ col1: [{day:"02",title:"ວັນຊາດ ສປປ ລາວ"}],
+       col2: [{day:"06",title:"ວັນສິນ (ຂ 8/1)"},{day:"13",title:"ວັນສິນ (ຂ 15/1)"},{day:"21",title:"ວັນສິນ (ຮ 8/1)"},{day:"28",title:"ວັນສິນ (ຮ 15/1)"}] }
+};
+
+window.onload = function () {
+  document.getElementById('leftBannerBox').innerHTML = leftBannerSvg(currentAdYear);
+  document.getElementById('rightBannerBox').innerHTML = rightBannerSvg();
+  renderCalendar();
+};
+
+function exportToA3PDF() {
+  const element = document.getElementById('calendarCanvas');
+  const btn = document.getElementById('downloadPdfBtn');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="animate-pulse">⏳ ກຳລັງສ້າງ PDF (ກະລຸນາລໍຖ້າ...)...</span>`;
+  const opt = {
+    margin: 0,
+    filename: `Lao_Calendar_${currentAdYear}_A3.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false },
+    jsPDF: { unit: 'mm', format: 'a3', orientation: 'portrait' }
+  };
+  const restore = () => { btn.disabled = false; btn.innerHTML = origHtml; };
+  if (window.html2pdf) {
+    html2pdf().set(opt).from(element).save().then(restore).catch(err => {
+      console.error('html2pdf error:', err);
+      restore();
+      alert('ບໍ່ສາມາດດາວໂຫຼດ PDF ອັດໂນມັດໄດ້, ລະບົບຈະເປີດໜ້າພິມໃຫ້ແທນ.');
+      window.print();
+    });
+  } else { restore(); window.print(); }
+}
+
+function printBrowser() { window.print(); }
+
+function updateYear(yearVal) {
+  const year = parseInt(yearVal) || 2027;
+  currentAdYear = year;
+  const beYear = year + 543;
+  document.getElementById('inputBeYear').value = beYear;
+  document.getElementById('displayAdYearText').innerText = `ປີ ຄ.ສ. ${year}`;
+  document.getElementById('displayBeYearText').innerText = `ພ.ສ. ${beYear}`;
+  document.getElementById('footerAdYear').innerText = year;
+  document.getElementById('footerBeYear').innerText = beYear;
+  if (!headerImages.left) document.getElementById('leftBannerBox').innerHTML = leftBannerSvg(year);
+  renderCalendar();
+}
+
+function updateHeaderTitle(val) {
+  document.getElementById('displayHeaderTitle').innerText =
+    (!val || val.trim() === '') ? 'ຊື່ຫົວຂໍ້ປະຕິທິນ (ສາມາດໃສ່ໄດ້ຕາມຕ້ອງການ)' : val;
+}
+
+function setTheme(theme) {
+  currentTheme = theme;
+  const t = themeMap[theme] || themeMap['navy'];
+  document.getElementById('badgeContainer').className = `inline-flex items-center gap-2 px-5 py-1.5 rounded-full text-base font-extrabold shadow-sm transition-all duration-300 ${t.badge}`;
+  document.getElementById('badgeDivider').className = t.badgeDivider;
+  renderCalendar();
+}
+
+function changeImageFit(fitVal) {
+  globalImageFit = fitVal;
+  document.querySelectorAll('.month-card-img').forEach(img => { img.style.objectFit = fitVal; });
+}
+
+function triggerHeaderUpload(boxId) { activeUploadTarget = boxId; document.getElementById('globalImageUploader').click(); }
+function triggerMonthUpload(i) { activeUploadTarget = 'month_' + i; document.getElementById('globalImageUploader').click(); }
+
+function handleGlobalImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const url = e.target.result;
+    if (activeUploadTarget === 'leftBannerBox') {
+      headerImages.left = url;
+      document.getElementById('leftBannerBox').innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+    } else if (activeUploadTarget === 'rightBannerBox') {
+      headerImages.right = url;
+      document.getElementById('rightBannerBox').innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+    } else if (activeUploadTarget && activeUploadTarget.startsWith('month_')) {
+      monthImages[parseInt(activeUploadTarget.replace('month_', ''))] = url;
+      renderCalendar();
+    }
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function resetHeaderImage(side) {
+  if (side === 'left') {
+    headerImages.left = null;
+    document.getElementById('leftBannerBox').innerHTML = leftBannerSvg(currentAdYear);
+  } else {
+    headerImages.right = null;
+    document.getElementById('rightBannerBox').innerHTML = rightBannerSvg();
+  }
+}
+
+function removeMonthImage(i) { delete monthImages[i]; renderCalendar(); }
+
+function renderCalendar() {
+  const container = document.getElementById('monthsContainer');
+  container.innerHTML = '';
+  for (let m = 0; m < 12; m++) container.appendChild(createMonthCard(m));
+}
+
+function createMonthCard(monthIdx) {
+  const card = document.createElement('div');
+  card.className = "bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-start";
+
+  const monthNumStr = String(monthIdx + 1).padStart(2, '0');
+  const beYearVal = currentAdYear + 543;
+  const t = themeMap[currentTheme] || themeMap['navy'];
+
+  const userImg = monthImages[monthIdx];
+  const imageHtml = userImg
+    ? `<img src="${userImg}" class="month-card-img absolute inset-0 w-full h-full" style="object-fit:${globalImageFit}">`
+    : `<div class="absolute inset-0 bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 flex items-center justify-center text-white/60">
+         <svg class="w-7 h-7 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+       </div>`;
+
+  const headerHtml = `
+    <div class="${t.monthHeader} px-2 py-1 flex items-center justify-between text-xs font-bold">
+      <span class="text-sm font-black tracking-wider ${t.monthNum}">${monthNumStr}</span>
+      <span class="text-xs ${t.monthTitle}">${laoMonths[monthIdx]} ${currentAdYear} | ${beYearVal}</span>
+    </div>`;
+
+  const imageBoxHtml = `
+    <div class="img-hover-container relative bg-slate-100 border-r border-slate-200 shrink-0" style="width:40%;height:121px">
+      ${imageHtml}
+      <div class="img-hover-overlay flex-col">
+        <button onclick="triggerMonthUpload(${monthIdx})" class="bg-white hover:bg-slate-100 text-slate-800 text-[10px] font-semibold py-1 px-2 rounded shadow">📷 ປ່ຽນຮູບ</button>
+        <button onclick="removeMonthImage(${monthIdx})" class="bg-red-600 hover:bg-red-700 text-white text-[10px] font-semibold py-1 px-2 rounded shadow">🗑️ ລົບ</button>
+      </div>
+    </div>`;
+
+  const firstDayIndex = new Date(currentAdYear, monthIdx, 1).getDay();
+  const offset = (firstDayIndex === 0) ? 6 : firstDayIndex - 1;
+  const daysInMonth = new Date(currentAdYear, monthIdx + 1, 0).getDate();
+
+  const kd = (currentAdYear === 2027) ? (keyDatesData2027[monthIdx] || { col1: [], col2: [] }) : { col1: [], col2: [] };
+
+  const sabbathDays = new Set();
+  kd.col2.forEach(i => { const n = parseInt(i.day); if (!isNaN(n)) sabbathDays.add(n); });
+
+  const holidayDays = new Set();
+  kd.col1.forEach(i => {
+    if (i.day.includes('-')) {
+      const [a, b] = i.day.split('-').map(Number);
+      for (let d = a; d <= b; d++) holidayDays.add(d);
+    } else {
+      const n = parseInt(i.day);
+      if (!isNaN(n)) holidayDays.add(n);
+    }
+  });
+
+  let headersHtml = '';
+  laoWeekdays.forEach(wd => {
+    headersHtml += `<div class="text-center text-[8px] font-bold py-0.5 border-b border-r border-slate-300 ${wd.isRed ? 'col-weekend' : 'text-slate-600'}">${wd.short}</div>`;
+  });
+
+  let cellsHtml = '';
+  for (let e = 0; e < offset; e++) cellsHtml += `<div class="h-5 border-b border-r border-slate-300 bg-slate-50/50"></div>`;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dow = (offset + day - 1) % 7;
+    const red = (dow === 5 || dow === 6 || holidayDays.has(day)) ? 'col-weekend' : 'text-slate-800 font-medium';
+    const icon = sabbathDays.has(day) ? `<span class="text-[8px] leading-none select-none">🛕</span>` : '';
+    cellsHtml += `
+      <div class="h-5 border-b border-r border-slate-300 flex flex-col items-center justify-between py-0.5 relative hover:bg-slate-50">
+        <span class="text-[9px] ${red} leading-none">${day}</span>${icon}
+      </div>`;
+  }
+
+  for (let f = offset + daysInMonth; f < Math.max(35, Math.ceil((offset + daysInMonth) / 7) * 7); f++) cellsHtml += `<div class="h-5"></div>`;
+
+  const gridHtml = `<div class="p-1"><div class="grid grid-cols-7 border-t border-l border-slate-300 text-center">${headersHtml}${cellsHtml}</div></div>`;
+
+  const col1 = kd.col1.length
+    ? kd.col1.map(i => `<li class="text-red-600 font-medium"><span class="font-bold text-slate-800">${i.day}:</span> ${i.title}</li>`).join('')
+    : `<li class="text-slate-400 italic">- ບໍ່ມີ -</li>`;
+  const col2 = kd.col2.length
+    ? kd.col2.map(i => `<li class="text-slate-700"><span class="text-amber-500">🛕</span> <span class="font-bold text-slate-800">${i.day}:</span> ${i.title}</li>`).join('')
+    : `<li class="text-slate-400 italic">- ບໍ່ມີ -</li>`;
+
+  const bottomHtml = `
+    <div class="mt-auto border-t border-slate-200 bg-slate-50 p-1 text-[8px] leading-tight">
+      <div class="grid grid-cols-2 gap-1">
+        <div class="border-r border-slate-200 pr-1">
+          <div class="font-bold text-slate-800 mb-0.5 border-b border-slate-200 pb-0.5 text-[8px]">ວັນພັກທາງລັດຖະການ ແລະ ວັນສຳຄັນ:</div>
+          <ul class="space-y-0.5">${col1}</ul>
+        </div>
+        <div class="pl-0.5">
+          <div class="font-bold text-slate-800 mb-0.5 border-b border-slate-200 pb-0.5 text-[8px]">ວັນສິນ / ວັນສຳຄັນທາງສາດສະໜາ:</div>
+          <ul class="space-y-0.5">${col2}</ul>
+        </div>
+      </div>
+    </div>`;
+
+  card.innerHTML = headerHtml + `<div class="flex items-start">${imageBoxHtml}<div class="flex-1 min-w-0">${gridHtml}</div></div>` + bottomHtml;
+  return card;
+}
+</script>
+</body>
+</html>
